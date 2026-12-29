@@ -29,9 +29,10 @@ CIRCLE_RADIUS         = 34.5
 CIRCLE_OFFSET_FORWARD2 = 60
 CIRCLE_OFFSET_SIDE2    = -30   # 중앙기준 왼쪽이 (-), 오른쪽이 (+)
 CIRCLE_RADIUS2         = 26
-# ----- y축 오프셋 ---------
-CIRCLE_OFFSET_SIDE    = CIRCLE_OFFSET_SIDE -2 +4
-CIRCLE_OFFSET_SIDE2    = CIRCLE_OFFSET_SIDE2 -2 +4 -6
+# ----- y축 오프셋 --------- defaul:2
+side_offset = 2
+CIRCLE_OFFSET_SIDE    = CIRCLE_OFFSET_SIDE + side_offset
+CIRCLE_OFFSET_SIDE2    = CIRCLE_OFFSET_SIDE2 +side_offset -6
 
 # ----- x축 오프셋 -----
 ''' R=40일때, x 5.3 +3, y -2 
@@ -258,8 +259,10 @@ def cubic(OFFSETS):
 
 
 
-def generate_circle(OFFSETS, CIRCLE_RADIUS,CIRCLE_CENTER_X, CIRCLE_CENTER_Y ):
+def generate_circle(OFFSETS, CIRCLE_RADIUS,CIRCLE_CENTER_X, CIRCLE_CENTER_Y):
     cs_dx_1, cs_dy_1, cs_dx_2, cs_dy_2 = cubic(OFFSETS)
+
+    EXTRA = 3
 
     points_1 = []
     for i in range(NUM_POINTS // 2 + 1):
@@ -276,7 +279,7 @@ def generate_circle(OFFSETS, CIRCLE_RADIUS,CIRCLE_CENTER_X, CIRCLE_CENTER_Y ):
 
     EXTRA = 3
     points_2 = []
-    for i in range(NUM_POINTS // 2 + 1 + EXTRA):
+    for i in range(-EXTRA, NUM_POINTS // 2 + 1):
         angle = np.pi + np.pi * i / (NUM_POINTS // 2)
         x = CIRCLE_CENTER_X + CIRCLE_RADIUS * np.cos(angle)
         y = CIRCLE_CENTER_Y + CIRCLE_RADIUS * np.sin(angle)
@@ -446,25 +449,33 @@ if __name__ == "__main__":
     
     ################ 직선 긋는 문제 해결
     # 지금은 4
+
+    ## 1번원
     x, y, z = points_1[0]
-    points_1[0] = (x - 10, y, z)
-    x, y, z = points_2[0]
-    points_2[0] = (x -10 , y, z)
+    points_1[0] = (x - 13, y, z) # 
+    points_2 = points_2[::-1]
+    x, y, z = points_2[-1]
+    # points_2[-1] = (x - 7, y, z)
+
+
+    ## 2번원
     x, y, z = points_12[0]
     points_12[0] = (x - 7, y, z)
-    x, y, z = points_22[0]
-    points_22[0] = (x - 7, y+3, z) # 이거는 끊겨서 그려져서 y+3함
+    points_22 = points_22[::-1]
+    x, y, z = points_22[-1]
+    points_22[-1] = (x - 5, y, z) 
 
     encoder_path_1 = generate_list(points_1,encoder_path_1)
     encoder_path_2 = generate_list(points_2,encoder_path_2)
 
-    # 이거 원하는 대로 되는지 테스트 하기
-    # encoder_path_2 = encoder_path_2[::-1]
-    # encoder_path_1 = encoder_path_1 + encoder_path_2 
+    encoder_path_1 += encoder_path_2
 
 
     encoder_path_12 = generate_list(points_12,encoder_path_12)
     encoder_path_22 = generate_list(points_22,encoder_path_22)
+
+    encoder_path_12 += encoder_path_22
+
 
 
     input("\n Enter 입력하면 그리기 시작")
@@ -534,46 +545,46 @@ if __name__ == "__main__":
         AX2.set_moving_speed(10)
         AX3.set_moving_speed(10)
 
-        ############## 두번쨰로 이동
-        # 5. 다음 시작점 xy로 이동 
-        print(" 두번째 시작점으로 이동 ")
-        next_x, next_y, _ = points_2[0]
-        next_z = cal_z(next_x,next_y)
-        move_xy_at_height(XM1, AX1, AX2, AX3, next_x, next_y, next_z + 150) # 이거 낮게 하면 움직일때 그림, 낮추지 말기 
-        time.sleep(0.5)
-        s = 20
-        AX1.set_moving_speed(s)
-        AX2.set_moving_speed(s)
-        AX3.set_moving_speed(s)
-        move_xy_at_height(XM1, AX1, AX2, AX3, x0, y0, z0 + 30,20)
+        # ############## 두번쨰로 이동
+        # # 5. 다음 시작점 xy로 이동 
+        # print(" 두번째 시작점으로 이동 ")
+        # next_x, next_y, _ = points_2[0]
+        # next_z = cal_z(next_x,next_y)
+        # move_xy_at_height(XM1, AX1, AX2, AX3, next_x, next_y, next_z + 150) # 이거 낮게 하면 움직일때 그림, 낮추지 말기 
+        # time.sleep(0.5)
+        # s = 20
+        # AX1.set_moving_speed(s)
+        # AX2.set_moving_speed(s)
+        # AX3.set_moving_speed(s)
+        # move_xy_at_height(XM1, AX1, AX2, AX3, x0, y0, z0 + 30,20)
 
-        print(" 두번째 시작점으로 이동 끝 ")
+        # print(" 두번째 시작점으로 이동 끝 ")
 
-        ###################################   두 번째 반원 시작
-        for i, (xm1_e, ax1_e, ax2_e, ax3_e) in enumerate(encoder_path_2):
-            if i == int(NUM_POINTS/2/30):
-                AX1.set_moving_speed(circle_speed)
-                AX2.set_moving_speed(circle_speed)
-                AX3.set_moving_speed(circle_speed)
-            print(f"[반원2 {i+1:3d}/{len(encoder_path_2)}] 이동 중...")
-            move_and_wait(XM1, AX1, AX2, AX3, xm1_e, ax1_e, ax2_e, ax3_e)
+        # ###################################   두 번째 반원 시작
+        # for i, (xm1_e, ax1_e, ax2_e, ax3_e) in enumerate(encoder_path_2):
+        #     if i == int(NUM_POINTS/2/30):
+        #         AX1.set_moving_speed(circle_speed)
+        #         AX2.set_moving_speed(circle_speed)
+        #         AX3.set_moving_speed(circle_speed)
+        #     print(f"[반원2 {i+1:3d}/{len(encoder_path_2)}] 이동 중...")
+        #     move_and_wait(XM1, AX1, AX2, AX3, xm1_e, ax1_e, ax2_e, ax3_e)
     
-        # 반원 끝난 후 모터만 올림
-        # final_up_s
-        AX1.set_moving_speed(final_up_s)
-        AX2.set_moving_speed(final_up_s)
-        AX3.set_moving_speed(final_up_s)
-        ax3_cur = AX3.read_current_position()
-        ax1_cur = AX1.read_current_position()
-        AX3.move(ax3_cur - 30)
-        AX1.move(ax1_cur - 20)
-        time.sleep(0.5)
-        print(f"이전:{ax1_cur}, 현재 {AX1.read_current_position()}")
+        # # 반원 끝난 후 모터만 올림
+        # # final_up_s
+        # AX1.set_moving_speed(final_up_s)
+        # AX2.set_moving_speed(final_up_s)
+        # AX3.set_moving_speed(final_up_s)
+        # ax3_cur = AX3.read_current_position()
+        # ax1_cur = AX1.read_current_position()
+        # AX3.move(ax3_cur - 30)
+        # AX1.move(ax1_cur - 20)
+        # time.sleep(0.5)
+        # print(f"이전:{ax1_cur}, 현재 {AX1.read_current_position()}")
     
-        print('올라가기')
-        last_x, last_y, _ = points_2[-1]
-        last_z = cal_z(last_x, last_y)
-        move_z_up(XM1, AX1, AX2, AX3, last_x, last_y, last_z+3)
+        # print('올라가기')
+        # last_x, last_y, _ = points_2[-1]
+        # last_z = cal_z(last_x, last_y)
+        # move_z_up(XM1, AX1, AX2, AX3, last_x, last_y, last_z+3)
 
         ############################################################################################################################################# 2번원
         # AX1.set_moving_speed(30)
@@ -636,47 +647,47 @@ if __name__ == "__main__":
         cur_z = cal_z(cur_x, cur_y)
         move_z_up(XM1, AX1, AX2, AX3, cur_x, cur_y, cur_z+3)
 
-        ############## 두번쨰로 이동
-        # 5. 다음 시작점 xy로 이동 (z+60)
-        print(" 두번째 시작점으로 이동 ")
-        next_x, next_y, _ = points_22[0]
-        next_z = cal_z(next_x,next_y)
-        move_xy_at_height(XM1, AX1, AX2, AX3, next_x, next_y, next_z + 150, ) # 이거 낮게 하면 움직일때 그림, 낮추지 말기 
-        time.sleep(0.5)
-        s = 20
-        AX1.set_moving_speed(s)
-        AX2.set_moving_speed(s)
-        AX3.set_moving_speed(s)
-        move_xy_at_height(XM1, AX1, AX2, AX3, x0, y0, z0 + 30,20)
+        # ############## 두번쨰로 이동
+        # # 5. 다음 시작점 xy로 이동 (z+60)
+        # print(" 두번째 시작점으로 이동 ")
+        # next_x, next_y, _ = points_22[0]
+        # next_z = cal_z(next_x,next_y)
+        # move_xy_at_height(XM1, AX1, AX2, AX3, next_x, next_y, next_z + 150, ) # 이거 낮게 하면 움직일때 그림, 낮추지 말기 
+        # time.sleep(0.5)
+        # s = 20
+        # AX1.set_moving_speed(s)
+        # AX2.set_moving_speed(s)
+        # AX3.set_moving_speed(s)
+        # move_xy_at_height(XM1, AX1, AX2, AX3, x0, y0, z0 + 30,20)
 
-        print(" 두번째 시작점으로 이동 끝 ")
+        # print(" 두번째 시작점으로 이동 끝 ")
 
 
-        ########################################################################################   두 번째 반원 시작
-        for i, (xm1_e, ax1_e, ax2_e, ax3_e) in enumerate(encoder_path_22):
-            if i == int(NUM_POINTS/2/30):
-                AX1.set_moving_speed(circle_speed)
-                AX2.set_moving_speed(circle_speed)
-                AX3.set_moving_speed(circle_speed)
-            print(f"[두번째 반원2 {i+1:3d}/{len(encoder_path_2)}] 이동 중...")
-            move_and_wait(XM1, AX1, AX2, AX3, xm1_e, ax1_e, ax2_e, ax3_e)
+        # ########################################################################################   두 번째 반원 시작
+        # for i, (xm1_e, ax1_e, ax2_e, ax3_e) in enumerate(encoder_path_22):
+        #     if i == int(NUM_POINTS/2/30):
+        #         AX1.set_moving_speed(circle_speed)
+        #         AX2.set_moving_speed(circle_speed)
+        #         AX3.set_moving_speed(circle_speed)
+        #     print(f"[두번째 반원2 {i+1:3d}/{len(encoder_path_2)}] 이동 중...")
+        #     move_and_wait(XM1, AX1, AX2, AX3, xm1_e, ax1_e, ax2_e, ax3_e)
     
-        # 모터만 올림
-        # final_up_s
-        AX1.set_moving_speed(final_up_s)
-        AX2.set_moving_speed(final_up_s)
-        AX3.set_moving_speed(final_up_s)
-        ax3_cur = AX3.read_current_position()
-        ax1_cur = AX1.read_current_position()
-        AX3.move(ax3_cur - 30)
-        AX1.move(ax1_cur - 20)
-        time.sleep(0.5)
-        print(f"이전:{ax1_cur}, 현재 {AX1.read_current_position()}")
+        # # 모터만 올림
+        # # final_up_s
+        # AX1.set_moving_speed(final_up_s)
+        # AX2.set_moving_speed(final_up_s)
+        # AX3.set_moving_speed(final_up_s)
+        # ax3_cur = AX3.read_current_position()
+        # ax1_cur = AX1.read_current_position()
+        # AX3.move(ax3_cur - 30)
+        # AX1.move(ax1_cur - 20)
+        # time.sleep(0.5)
+        # print(f"이전:{ax1_cur}, 현재 {AX1.read_current_position()}")
         
-        print('올라가기')
-        last_x, last_y, _ = points_22[-1]
-        last_z = cal_z(last_x, last_y)
-        move_z_up(XM1, AX1, AX2, AX3, last_x, last_y, last_z+3)
+        # print('올라가기')
+        # last_x, last_y, _ = points_22[-1]
+        # last_z = cal_z(last_x, last_y)
+        # move_z_up(XM1, AX1, AX2, AX3, last_x, last_y, last_z+3)
 
         print("원 그리기 완료")
 

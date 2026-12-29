@@ -61,5 +61,5 @@ for t1, t2, t3, t4 in test_cases:
     print(f"  수동FK : x={mx:8.3f}  y={my:8.3f}  z={mz:8.3f}")
     print(f"  ikpy FK: x={ix:8.3f}  y={iy:8.3f}  z={iz:8.3f}")
     diff = np.sqrt((mx-ix)**2 + (my-iy)**2 + (mz-iz)**2)
-    print(f"  오차   : {diff:.6f} mm {'✅' if diff < 0.01 else '❌ DH 불일치'}")
+    print(f"  오차   : {diff:.6f} mm {'ok' if diff < 0.01 else 'DH 불일치'}")
     print()
